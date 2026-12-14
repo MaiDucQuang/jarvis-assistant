@@ -181,9 +181,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         // Standalone fallback using Gemini API directly on Redmi Note 13 Pro 5G
         val apiKey = apiKeyInput.text.toString().trim()
         Thread {
-            val reply = standaloneLlm.askGemini(apiKey, text)
-            appendChat("J.A.R.V.I.S. (Standalone)", reply)
-            tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
+            try {
+                val reply = standaloneLlm.askGemini(apiKey, text)
+                appendChat("J.A.R.V.I.S. (Standalone)", reply)
+                runOnUiThread {
+                    try {
+                        tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jarvis_reply")
+                    } catch (_: Throwable) {
+                    }
+                }
+            } catch (t: Throwable) {
+                appendChat("Error", "${t.javaClass.simpleName}: ${t.message}")
+            }
         }.start()
     }
 
