@@ -18,28 +18,45 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
-      - name: Build Android Companion APK
-        working-directory: mobile/android-companion
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Prepare Signing Keystore
+        shell: bash
         run: |
-          gradle assembleRelease --no-daemon
+          KEYSTORE_PATH="${RUNNER_TEMP}/jarvis-release.jks"
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE_PATH" \
+            -alias jarvis \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass jarvis123 \
+            -keypass jarvis123 \
+            -dname "CN=Jarvis, OU=Mobile, O=Jarvis, L=Hanoi, S=HN, C=VN"
+          echo "KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=jarvis123" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=jarvis" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=jarvis123" >> "$GITHUB_ENV"
+      - name: Build Signed Android Companion APK
+        working-directory: mobile/android-companion
+        run: gradle assembleRelease --no-daemon
       - name: Package OTA Manifest
         shell: bash
         run: |
           TAG="${GITHUB_REF_NAME}"
           VER="${TAG#v}"
-          APK_SRC="mobile/android-companion/app/build/outputs/apk/release/app-release-unsigned.apk"
+          APK_SRC="mobile/android-companion/app/build/outputs/apk/release/app-release.apk"
           APK_OUT="jarvis-companion-${TAG}.apk"
           cp "$APK_SRC" "$APK_OUT"
           SHA=$(sha256sum "$APK_OUT" | awk '{print $1}')
-          cat <<EOF > ota-manifest.json
-          {
-            "version_name": "${VER}",
-            "version_code": ${GITHUB_RUN_NUMBER},
-            "apk_url": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${APK_OUT}",
-            "sha256": "${SHA}",
-            "release_notes": "Automated release ${TAG} for Redmi Note 13 Pro 5G Companion."
-          }
-          EOF
+          python3 -c "import json; print(json.dumps({
+            'version_name': '${VER}',
+            'version_code': ${GITHUB_RUN_NUMBER},
+            'apk_url': 'https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${APK_OUT}',
+            'sha256': '${SHA}',
+            'release_notes': 'Automated release ${TAG} for Redmi Note 13 Pro 5G Companion.'
+          }, indent=2))" > ota-manifest.json
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
