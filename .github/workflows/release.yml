@@ -1,0 +1,48 @@
+name: Release and Mobile OTA
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-ota:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Build Android Companion APK
+        working-directory: mobile/android-companion
+        run: |
+          gradle assembleRelease --no-daemon
+      - name: Package OTA Manifest
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VER="${TAG#v}"
+          APK_SRC="mobile/android-companion/app/build/outputs/apk/release/app-release-unsigned.apk"
+          APK_OUT="jarvis-companion-${TAG}.apk"
+          cp "$APK_SRC" "$APK_OUT"
+          SHA=$(sha256sum "$APK_OUT" | awk '{print $1}')
+          cat <<EOF > ota-manifest.json
+          {
+            "version_name": "${VER}",
+            "version_code": ${GITHUB_RUN_NUMBER},
+            "apk_url": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${APK_OUT}",
+            "sha256": "${SHA}",
+            "release_notes": "Automated release ${TAG} for Redmi Note 13 Pro 5G Companion."
+          }
+          EOF
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            jarvis-companion-*.apk
+            ota-manifest.json

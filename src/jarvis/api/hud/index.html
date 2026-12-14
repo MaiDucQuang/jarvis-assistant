@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. HUD</title>
+  <link rel="stylesheet" href="/hud/styles.css" />
+</head>
+<body>
+  <div class="hud-shell">
+    <header class="hud-header">
+      <div class="brand">
+        <span class="pulse-dot"></span>
+        <h1>J.A.R.V.I.S.</h1>
+        <span id="status-badge" class="badge">IDLE</span>
+      </div>
+      <div class="toggles">
+        <label><input type="checkbox" id="toggle-overlay" checked /> Overlay</label>
+        <label><input type="checkbox" id="toggle-screen-vision" checked /> Screen Vision</label>
+        <label><input type="checkbox" id="toggle-camera-vision" /> Camera Vision</label>
+        <button id="btn-scan-devices" class="btn-secondary">Scan LAN Devices</button>
+      </div>
+    </header>
+
+    <main class="hud-main">
+      <section class="core-panel">
+        <div id="arc-ring" class="arc-ring state-idle">
+          <div class="arc-inner">
+            <span id="arc-state-label">STANDBY</span>
+          </div>
+        </div>
+        <div class="voice-controls">
+          <button id="btn-barge-in" class="btn-danger">Stop / Barge-In</button>
+        </div>
+        <div id="devices-list" class="devices-box"></div>
+      </section>
+
+      <section class="chat-panel">
+        <div id="transcript" class="transcript"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" placeholder="Ask J.A.R.V.I.S. anything (Vietnamese / English)..." autocomplete="off" />
+          <button type="submit" class="btn-primary">Send</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="confirm-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Confirmation Required</h3>
+      <p id="confirm-summary"></p>
+      <div class="modal-actions">
+        <button id="btn-confirm-yes" class="btn-primary">Approve</button>
+        <button id="btn-confirm-no" class="btn-danger">Deny</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/hud/app.js"></script>
+</body>
+</html>
